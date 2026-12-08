@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickMark Set Editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%20width%3D%22120%22%20height%3D%22120%22%20role%3D%22img%22%20aria-label%3D%22Funconomics%20icon%22%3E%3Ctitle%3EFunconomics%20icon%3C/title%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2224%22%20fill%3D%22%232A4B93%22/%3E%3Cg%20transform%3D%22translate%2819%2C24%29%20scale%281.08%29%22%3E%3Cpath%20d%3D%22M11%204%20C%2013%2074%2C%2063%2074%2C%2065%204%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%2216%22/%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2256.5%22%20r%3D%227%22%20fill%3D%22%23E0B84A%22/%3E%3C/g%3E%3C/svg%3E" type="image/svg+xml">
+<style>
+:root{
+  --accent:#5b2a86; --accent-soft:#f1eaf7; --accent-ink:#3f1d5e;
+  --ink:#1d1d24; --muted:#6b6b78; --line:#dcdce3; --bg:#f6f6f9;
+  --warn:#b45309; --warn-soft:#fff5e6; --err:#b42318; --err-soft:#fdecea; --ok:#157347; --ok-soft:#e8f5ee;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--accent-ink);color:#fff}
+.btn.small{padding:3px 8px;font-size:12.5px}
+.btn.danger:hover:not(:disabled){border-color:var(--err);color:var(--err)}
+input[type=text],input[type=url],input[type=search],select,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+input:focus,select:focus,textarea:focus,.bubble:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+label.lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px}
+
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;color:var(--accent);font-size:16px;margin-right:6px}
+#setName{width:260px}
+.spacer{flex:1}
+#status{font-size:12.5px;color:var(--muted)}
+
+#empty{flex:1;display:flex;align-items:center;justify-content:center;padding:30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px;max-width:560px;width:100%}
+.card h1{margin:0 0 6px;font-size:22px}
+.card p{color:var(--muted);margin:0 0 16px}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:30px;text-align:center;cursor:pointer;margin-bottom:14px}
+#drop.over{border-color:var(--accent);background:var(--accent-soft)}
+#restore{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-top:14px;display:flex;gap:10px;align-items:center}
+
+#app{flex:1;display:grid;grid-template-columns:300px minmax(440px,1fr) 340px;min-height:0}
+#app[hidden],#empty[hidden]{display:none}
+.col{overflow:auto;min-height:0}
+#listCol{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column}
+#listTools{padding:10px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+#listTools .row{display:flex;gap:6px}
+#listTools .row>*{flex:1;min-width:0}
+#list{overflow:auto;flex:1}
+.mi{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-bottom:1px solid #eeeef2;cursor:pointer;border-left:3px solid transparent}
+.mi:hover{background:#fafafc}
+.mi.sel{background:var(--accent-soft);border-left-color:var(--accent)}
+.mi .t{flex:1;min-width:0;word-break:break-word}
+.chip{display:inline-block;font:600 11px/1.6 ui-monospace,Menlo,Consolas,monospace;padding:0 6px;border-radius:4px;margin-right:4px;vertical-align:1px}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.dot.warn{background:var(--warn)} .dot.err{background:var(--err)}
+#listFoot{padding:10px;border-top:1px solid var(--line)}
+
+#editCol{padding:18px 22px}
+.titleRow{display:grid;grid-template-columns:150px 1fr;gap:8px;margin-bottom:12px}
+#fTag{text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace}
+.markActions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.tb{border:1px solid var(--line);background:#fff;border-radius:5px;min-width:30px;height:30px;padding:0 8px;cursor:pointer}
+.tb:hover{border-color:var(--accent);color:var(--accent)}
+.tb.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bubble{max-width:400px;min-height:220px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13.5px;overflow-wrap:anywhere}
+.bubble img{max-width:100%;height:auto}
+.bubble a{color:#1155cc}
+.bubble p{margin:0 0 8px}
+#src{width:100%;max-width:640px;min-height:380px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;max-width:640px}
+.markIssues{margin:12px 0 0;max-width:640px}
+
+#toolsCol{background:#fff;border-left:1px solid var(--line);padding:4px 16px 20px}
+#toolsCol h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 0 8px}
+.tool{display:grid;gap:6px}
+.issue{font-size:12.5px;padding:6px 8px;border-radius:6px;margin-bottom:4px}
+.issue.warn{background:var(--warn-soft)} .issue.err{background:var(--err-soft)} .issue.ok{background:var(--ok-soft);color:var(--ok)}
+.issue b{font-weight:600}
+.issue a{color:inherit;cursor:pointer;text-decoration:underline}
+.summary{font-size:13px;margin-bottom:8px}
+.frRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+#frResult{font-size:12.5px;color:var(--muted)}
+
+.modalBack{position:fixed;inset:0;background:rgba(20,16,30,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modalBack[hidden]{display:none}
+.modal{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:22px;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 12px;font-size:18px}
+.modal .row{margin-bottom:12px}
+.modal input{width:100%}
+.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#imgPrev{border:1px solid var(--line);border-radius:8px;min-height:80px;display:flex;align-items:center;justify-content:center;padding:8px;color:var(--muted);font-size:12.5px;text-align:center}
+#imgPrev img{width:300px;max-width:100%;height:auto}
+.msg{font-size:12.5px;margin-top:6px}
+.msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+#help .modal{max-width:680px}
+#help h3{font-size:14px;margin:16px 0 6px}
+#help p,#help li{color:#33333d}
+#help code{background:#f2f2f6;padding:1px 4px;border-radius:4px}
+#help blockquote{margin:6px 0;padding:8px 12px;background:var(--accent-soft);border-radius:6px}
+
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#24212b;color:#fff;padding:10px 16px;border-radius:8px;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:60;max-width:90vw}
+#toast.err{background:var(--err)}
+#toast[hidden]{display:none}
+footer{font-size:12px;color:var(--muted);padding:6px 16px;border-top:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+footer .fxLogo{height:30px;width:auto;display:block;flex:none}
+footer .fTxt{flex:1;min-width:260px}
+footer a{color:var(--accent-ink);font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand">QuickMark Set Editor</span>
+  <button class="btn" id="btnOpen" title="Open a .qms file">Open .qms</button>
+  <input type="text" id="setName" placeholder="Set name" aria-label="Set name" disabled>
+  <button class="btn" id="btnUndo" disabled title="Undo (Ctrl+Shift+Z outside the text box)">Undo</button>
+  <button class="btn" id="btnRedo" disabled>Redo</button>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <button class="btn" id="btnHelp">Help</button>
+  <button class="btn primary" id="btnDownload" disabled>Download .qms</button>
+  <input type="file" id="fileIn" accept=".qms,application/json,.json" hidden>
+</header>
+
+<section id="empty">
+  <div class="card">
+    <h1>Edit a Turnitin QuickMark set</h1>
+    <p>Open a QuickMark set exported from Turnitin (.qms), edit each QuickMark, then download the new set and import it back into Turnitin.</p>
+    <div id="drop" tabindex="0" role="button">
+      <strong>Drop a .qms file here</strong><br>
+      <span style="color:var(--muted)">or click to choose a file</span>
+    </div>
+    <button class="btn" id="btnNewSet">Start a new, empty set</button>
+    <div id="restore" hidden>
+      <span style="flex:1" id="restoreText"></span>
+      <button class="btn small primary" id="btnRestore">Restore</button>
+      <button class="btn small" id="btnDiscard">Discard</button>
+    </div>
+    <p style="margin:16px 0 0;font-size:12.5px">This tool is free to use. Your file stays on your computer. Nothing is uploaded to a server.</p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <!-- Left: list of QuickMarks -->
+  <div class="col" id="listCol">
+    <div id="listTools">
+      <input type="search" id="search" placeholder="Search titles and comments">
+      <div class="row">
+        <select id="tagFilter" aria-label="Filter by rubric tag"></select>
+        <select id="sortSel" aria-label="Sort">
+          <option value="file">File order</option>
+          <option value="az">A to Z</option>
+        </select>
+      </div>
+    </div>
+    <div id="list" role="listbox" aria-label="QuickMarks"></div>
+    <div id="listFoot"><button class="btn" id="btnAdd" style="width:100%">+ New QuickMark</button></div>
+  </div>
+
+  <!-- Middle: editor -->
+  <div class="col" id="editCol">
+    <div id="noSel" hidden style="color:var(--muted)">Select a QuickMark on the left, or add a new one.</div>
+    <div id="editor">
+      <div class="titleRow">
+        <div><label class="lbl" for="fTag">Rubric tags</label><input type="text" id="fTag" maxlength="40" placeholder="e.g. CHG/EXP" title="One or more codes, separated by / , or spaces"></div>
+        <div><label class="lbl" for="fTitle">QuickMark title</label><input type="text" id="fTitle" style="width:100%"></div>
+      </div>
+      <div class="markActions">
+        <button class="btn small" id="btnUp" title="Move up in the file">Move up</button>
+        <button class="btn small" id="btnDown" title="Move down in the file">Move down</button>
+        <button class="btn small" id="btnDup">Duplicate</button>
+        <button class="btn small" id="btnClean" title="Strip Google Docs styling, keep bold, italics, links and images">Clean formatting</button>
+        <button class="btn small danger" id="btnDel">Delete</button>
+      </div>
+      <label class="lbl">Comment</label>
+      <div class="toolbar" id="toolbar">
+        <button class="tb" data-cmd="bold" title="Bold"><b>B</b></button>
+        <button class="tb" data-cmd="italic" title="Italic"><i>I</i></button>
+        <button class="tb" data-cmd="underline" title="Underline"><u>U</u></button>
+        <span class="sep"></span>
+        <button class="tb" data-cmd="insertUnorderedList" title="Bulleted list">&bull; List</button>
+        <button class="tb" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+        <span class="sep"></span>
+        <button class="tb" id="tbLink" title="Insert or change a link">Link</button>
+        <button class="tb" id="tbImg" title="Insert an image from Google Drive or a web address">Image</button>
+        <button class="tb" data-cmd="removeFormat" title="Remove bold, italics, etc. from the selected text">Clear</button>
+        <span class="sep"></span>
+        <button class="tb" id="tbSrc" title="Edit the HTML directly">HTML</button>
+      </div>
+      <div class="bubble" id="bubble" contenteditable="true" spellcheck="true"></div>
+      <textarea id="src" hidden spellcheck="false"></textarea>
+      <p class="hint" id="bubbleHint">The box is about as wide as a Turnitin QuickMark bubble, so images appear roughly as students will see them.</p>
+      <div class="markIssues" id="markIssues"></div>
+    </div>
+  </div>
+
+  <!-- Right: whole-set tools -->
+  <div class="col" id="toolsCol">
+    <h3>Check this set</h3>
+    <div id="issues"></div>
+
+    <h3>Fix the whole set</h3>
+    <div class="tool">
+      <button class="btn" id="fixImgs">Set all images to width 300</button>
+      <button class="btn" id="fixLinks">Make all links open in a new tab</button>
+      <button class="btn" id="fixRedirects">Remove Google redirects from links</button>
+      <button class="btn" id="fixClean">Clean formatting in every QuickMark</button>
+      <p class="hint" style="margin:0">Each fix can be reversed with Undo.</p>
+    </div>
+
+    <h3>Find and replace</h3>
+    <div class="tool">
+      <input type="text" id="frFind" placeholder="Find (e.g., F25)">
+      <input type="text" id="frRepl" placeholder="Replace with (e.g., F26)">
+      <select id="frScope">
+        <option value="both">Titles, set name and comments</option>
+        <option value="titles">Titles and set name only</option>
+        <option value="desc">Comments only</option>
+      </select>
+      <div class="frRow"><label><input type="checkbox" id="frCase"> Match case</label></div>
+      <div class="frRow">
+        <button class="btn small" id="frCount">Count matches</button>
+        <button class="btn small primary" id="frGo">Replace all</button>
+      </div>
+      <div id="frResult"></div>
+    </div>
+
+    <h3>Test image links</h3>
+    <div class="tool">
+      <button class="btn" id="testImgs">Test every image</button>
+      <div id="imgResult" class="hint" style="margin:0"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 128" class="fxLogo" role="img" aria-label="Funconomics"><title>Funconomics</title><g transform="translate(8,0)"><path d="M25.424 21.903999999999996V44.36H54.656V57.576H25.424V90.0H8.512V8.744H60.256V21.903999999999996Z" fill="#111111"/><g transform="translate(64.39,19.00) scale(1.0789)"><path d="M11 4 C 13 74, 63 74, 65 4" fill="none" stroke="#2A4B93" stroke-width="16"/><circle cx="38" cy="56.5" r="6" fill="#E0B84A"/></g><path transform="translate(149.39,33.00)" d="M0 57 V0 H18 L42 30 V0 H60 V57 H42 L18 27 V57 Z" fill="#111111"/><path d="M261.664 45.144Q260.992 46.04 260.32000000000005 46.516Q259.648 46.992 258.416 46.992Q257.296 46.992 256.26 46.348Q255.224 45.704 253.88 44.948Q252.536 44.192 250.688 43.548Q248.84 42.903999999999996 246.096 42.903999999999996Q242.624 42.903999999999996 240.076 44.164Q237.528 45.424 235.848 47.775999999999996Q234.168 50.128 233.356 53.488Q232.54399999999998 56.848 232.54399999999998 61.048Q232.54399999999998 69.896 236.1 74.6Q239.656 79.304 245.816 79.304Q247.944 79.304 249.48399999999998 78.94Q251.024 78.576 252.172 78.01599999999999Q253.32 77.456 254.16 76.78399999999999Q255.0 76.112 255.756 75.55199999999999Q256.512 74.992 257.26800000000003 74.628Q258.024 74.264 258.976 74.264Q260.768 74.264 261.776 75.608L266.2 81.208Q263.736 84.064 260.936 85.94Q258.13599999999997 87.816 255.14 88.908Q252.144 90.0 249.064 90.42Q245.98399999999998 90.84 242.96 90.84Q237.64 90.84 232.88 88.852Q228.12 86.864 224.536 83.05600000000001Q220.952 79.248 218.852 73.70400000000001Q216.752 68.16 216.752 61.048Q216.752 54.72 218.60000000000002 49.288Q220.448 43.856 224.03199999999998 39.879999999999995Q227.61599999999999 35.903999999999996 232.908 33.635999999999996Q238.2 31.368000000000002 245.144 31.368000000000002Q251.752 31.368000000000002 256.736 33.496Q261.72 35.624 265.696 39.656Z M299.024 31.368000000000002Q305.52000000000004 31.368000000000002 310.84000000000003 33.44Q316.16 35.512 319.968 39.348Q323.776 43.184 325.848 48.672Q327.92 54.16 327.92 61.048Q327.92 67.936 325.848 73.452Q323.776 78.968 319.968 82.832Q316.16 86.696 310.84000000000003 88.768Q305.52000000000004 90.84 299.024 90.84Q292.47200000000004 90.84 287.124 88.768Q281.776 86.696 277.968 82.832Q274.16 78.968 272.06000000000006 73.452Q269.96000000000004 67.936 269.96000000000004 61.048Q269.96000000000004 54.16 272.06000000000006 48.672Q274.16 43.184 277.968 39.348Q281.776 35.512 287.124 33.44Q292.47200000000004 31.368000000000002 299.024 31.368000000000002ZM299.024 79.248Q305.632 79.248 308.824 74.684Q312.016 70.12 312.016 61.104Q312.016 52.144 308.824 47.58Q305.632 43.016 299.024 43.016Q292.24800000000005 43.016 289.05600000000004 47.58Q285.86400000000003 52.144 285.86400000000003 61.104Q285.86400000000003 70.12 289.05600000000004 74.684Q292.24800000000005 79.248 299.024 79.248Z M351.0 38.984Q352.73600000000005 37.304 354.6120000000001 35.903999999999996Q356.48800000000006 34.504 358.5880000000001 33.495999999999995Q360.68800000000005 32.488 363.124 31.928Q365.56000000000006 31.368000000000002 368.41600000000005 31.368000000000002Q373.12 31.368000000000002 376.76 32.992000000000004Q380.40000000000003 34.616 382.89200000000005 37.528Q385.384 40.44 386.644 44.471999999999994Q387.90400000000005 48.504 387.90400000000005 53.32V90.0H372.504V53.32Q372.504 48.504 370.264 45.843999999999994Q368.024 43.184 363.656 43.184Q360.408 43.184 357.552 44.584Q354.696 45.984 352.12 48.504V90.0H336.66400000000004V32.263999999999996H346.184Q349.096 32.263999999999996 350.048 34.952Z M425.208 31.368000000000002Q431.70400000000006 31.368000000000002 437.02400000000006 33.44Q442.34400000000005 35.512 446.15200000000004 39.348Q449.96000000000004 43.184 452.03200000000004 48.672Q454.10400000000004 54.16 454.10400000000004 61.048Q454.10400000000004 67.936 452.03200000000004 73.452Q449.96000000000004 78.968 446.15200000000004 82.832Q442.34400000000005 86.696 437.02400000000006 88.768Q431.70400000000006 90.84 425.208 90.84Q418.65600000000006 90.84 413.30800000000005 88.768Q407.96000000000004 86.696 404.15200000000004 82.832Q400.34400000000005 78.968 398.244 73.452Q396.14400000000006 67.936 396.14400000000006 61.048Q396.14400000000006 54.16 398.244 48.672Q400.34400000000005 43.184 404.15200000000004 39.348Q407.96000000000004 35.512 413.30800000000005 33.44Q418.65600000000006 31.368000000000002 425.208 31.368000000000002ZM425.208 79.248Q431.81600000000003 79.248 435.00800000000004 74.684Q438.20000000000005 70.12 438.20000000000005 61.104Q438.20000000000005 52.144 435.00800000000004 47.58Q431.81600000000003 43.016 425.208 43.016Q418.4320000000001 43.016 415.24000000000007 47.58Q412.04800000000006 52.144 412.04800000000006 61.104Q412.04800000000006 70.12 415.24000000000007 74.684Q418.4320000000001 79.248 425.208 79.248Z M462.84800000000007 90.0V32.263999999999996H472.36800000000005Q475.28000000000003 32.263999999999996 476.2320000000001 34.952L477.12800000000004 38.704Q478.64000000000004 37.135999999999996 480.23600000000005 35.792Q481.83200000000005 34.448 483.68000000000006 33.468Q485.5280000000001 32.488 487.6840000000001 31.928Q489.84000000000003 31.368000000000002 492.36000000000007 31.368000000000002Q497.68000000000006 31.368000000000002 501.15200000000004 34.196Q504.6240000000001 37.024 506.41600000000005 41.728Q507.81600000000003 38.984 509.86 36.995999999999995Q511.90400000000005 35.007999999999996 514.34 33.775999999999996Q516.7760000000001 32.544 519.4920000000001 31.956Q522.2080000000001 31.368000000000002 524.952 31.368000000000002Q529.8240000000001 31.368000000000002 533.576 32.824Q537.3280000000001 34.28 539.8760000000001 37.108000000000004Q542.4240000000001 39.936 543.768 44.024Q545.1120000000001 48.112 545.1120000000001 53.32V90.0H529.6560000000001V53.32Q529.6560000000001 43.184 520.9760000000001 43.184Q519.0160000000001 43.184 517.364 43.828Q515.7120000000001 44.472 514.452 45.760000000000005Q513.192 47.048 512.492 48.952Q511.79200000000003 50.856 511.79200000000003 53.32V90.0H496.33600000000007V53.32Q496.33600000000007 47.832 494.18000000000006 45.507999999999996Q492.02400000000006 43.184 487.82400000000007 43.184Q485.1360000000001 43.184 482.7560000000001 44.444Q480.37600000000003 45.704 478.30400000000003 47.944V90.0Z M572.224 32.263999999999996V90.0H556.768V32.263999999999996ZM574.072 15.855999999999995Q574.072 17.816000000000003 573.288 19.496000000000002Q572.504 21.176000000000002 571.1880000000001 22.464Q569.8720000000001 23.751999999999995 568.1080000000001 24.479999999999997Q566.344 25.208 564.3280000000001 25.208Q562.424 25.208 560.716 24.479999999999997Q559.008 23.751999999999995 557.72 22.464Q556.432 21.176000000000002 555.676 19.496000000000002Q554.9200000000001 17.816000000000003 554.9200000000001 15.855999999999995Q554.9200000000001 13.896 555.676 12.188000000000002Q556.432 10.480000000000004 557.72 9.192Q559.008 7.903999999999996 560.716 7.175999999999995Q562.424 6.447999999999993 564.3280000000001 6.447999999999993Q566.344 6.447999999999993 568.1080000000001 7.175999999999995Q569.8720000000001 7.903999999999996 571.1880000000001 9.192Q572.504 10.480000000000004 573.288 12.188000000000002Q574.072 13.896 574.072 15.855999999999995Z M626.3280000000001 45.144Q625.6560000000001 46.04 624.984 46.516Q624.312 46.992 623.08 46.992Q621.96 46.992 620.924 46.348Q619.888 45.704 618.5440000000001 44.948Q617.2 44.192 615.3520000000001 43.548Q613.504 42.903999999999996 610.76 42.903999999999996Q607.288 42.903999999999996 604.74 44.164Q602.192 45.424 600.512 47.775999999999996Q598.832 50.128 598.02 53.488Q597.2080000000001 56.848 597.2080000000001 61.048Q597.2080000000001 69.896 600.7640000000001 74.6Q604.32 79.304 610.48 79.304Q612.6080000000001 79.304 614.148 78.94Q615.688 78.576 616.836 78.01599999999999Q617.984 77.456 618.8240000000001 76.78399999999999Q619.664 76.112 620.4200000000001 75.55199999999999Q621.176 74.992 621.932 74.628Q622.688 74.264 623.6400000000001 74.264Q625.432 74.264 626.44 75.608L630.864 81.208Q628.4000000000001 84.064 625.6000000000001 85.94Q622.8000000000001 87.816 619.8040000000001 88.908Q616.808 90.0 613.7280000000001 90.42Q610.648 90.84 607.624 90.84Q602.3040000000001 90.84 597.5440000000001 88.852Q592.784 86.864 589.2 83.05600000000001Q585.616 79.248 583.5160000000001 73.70400000000001Q581.416 68.16 581.416 61.048Q581.416 54.72 583.2640000000001 49.288Q585.1120000000001 43.856 588.6960000000001 39.879999999999995Q592.2800000000001 35.903999999999996 597.5720000000001 33.635999999999996Q602.864 31.368000000000002 609.808 31.368000000000002Q616.416 31.368000000000002 621.4000000000001 33.496Q626.384 35.624 630.36 39.656Z M673.544 44.135999999999996Q672.928 45.088 672.284 45.507999999999996Q671.64 45.928 670.52 45.928Q669.4 45.928 668.2239999999999 45.367999999999995Q667.048 44.808 665.592 44.164Q664.136 43.519999999999996 662.26 42.959999999999994Q660.384 42.4 657.92 42.4Q654.168 42.4 652.096 43.94Q650.024 45.48 650.024 48.0Q650.024 49.736 651.2 50.912Q652.376 52.088 654.308 52.956Q656.24 53.824 658.704 54.58Q661.168 55.336 663.7719999999999 56.232Q666.376 57.128 668.8399999999999 58.304Q671.304 59.480000000000004 673.236 61.244Q675.168 63.007999999999996 676.344 65.5Q677.52 67.992 677.52 71.52Q677.52 75.72 675.98 79.276Q674.44 82.832 671.472 85.40799999999999Q668.504 87.984 664.08 89.44Q659.6560000000001 90.896 653.888 90.896Q650.92 90.896 648.008 90.364Q645.096 89.832 642.4639999999999 88.852Q639.832 87.872 637.5360000000001 86.584Q635.24 85.296 633.5600000000001 83.784L637.144 78.016Q637.76 77.008 638.684 76.44800000000001Q639.6080000000001 75.888 641.064 75.888Q642.464 75.888 643.6400000000001 76.588Q644.816 77.288 646.272 78.1Q647.7280000000001 78.912 649.7160000000001 79.612Q651.7040000000001 80.312 654.672 80.312Q656.912 80.312 658.5360000000001 79.80799999999999Q660.16 79.304 661.168 78.436Q662.176 77.568 662.652 76.476Q663.128 75.384 663.128 74.208Q663.128 72.304 661.924 71.1Q660.72 69.896 658.788 69.0Q656.856 68.104 654.336 67.376Q651.816 66.648 649.212 65.752Q646.6080000000001 64.856 644.116 63.623999999999995Q641.624 62.391999999999996 639.692 60.516Q637.76 58.64 636.556 55.896Q635.352 53.152 635.352 49.232Q635.352 45.647999999999996 636.752 42.428Q638.152 39.208 640.952 36.744Q643.752 34.28 647.924 32.824Q652.096 31.368000000000002 657.5840000000001 31.368000000000002Q663.744 31.368000000000002 668.7840000000001 33.384Q673.8240000000001 35.4 677.072 38.647999999999996Z" fill="#111111"/></g></svg>
+  <div class="fTxt">Built by <b style="color:var(--ink)">Thomas Andrews</b>, Department of Economics and Finance, West Chester University &middot; 2026 &middot; Questions: <a href="mailto:tandrews@wcupa.edu">tandrews@wcupa.edu</a><br>Free to use. Runs entirely in your browser. Keep a copy of your original .qms file until you have tested the new set in Turnitin. Not affiliated with or endorsed by Turnitin, LLC. Turnitin is a trademark of Turnitin, LLC.</div>
+</footer>
+
+<!-- Image modal -->
+<div class="modalBack" id="imgModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="imgH">
+    <h2 id="imgH">Insert an image</h2>
+    <div class="row">
+      <label class="lbl" for="imgUrl">Google Drive share link or image web address</label>
+      <input type="url" id="imgUrl" placeholder="https://drive.google.com/file/d/…/view?usp=sharing">
+      <div class="msg" id="imgMsg"></div>
+    </div>
+    <div class="row">
+      <label class="lbl" for="imgAlt">Description for screen readers (optional)</label>
+      <input type="text" id="imgAlt" placeholder="e.g., Demand shifts left; price falls from $5 to $4">
+    </div>
+    <div id="imgPrev">Paste a link to see a preview at width 300.</div>
+    <p class="hint">In Google Drive, the image must be shared as <b>Anyone with the link</b>. If you are signed in to Google, the preview may work even when students cannot see the image, so check the sharing setting.</p>
+    <div class="actions">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="imgInsert" disabled>Insert image</button>
+    </div>
+  </div>
+</div>
+
+<!-- Link modal -->
+<div class="modalBack" id="linkModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="linkH">
+    <h2 id="linkH">Insert a link</h2>
+    <div class="row">
+      <label class="lbl" for="linkUrl">Web address</label>
+      <input type="url" id="linkUrl" placeholder="https://prezi.com/view/…">
+    </div>
+    <div class="row" id="linkTextRow">
+      <label class="lbl" for="linkText">Link text students will see</label>
+      <input type="text" id="linkText" placeholder="Click here to see it a piece at a time">
+    </div>
+    <p class="hint">Links are set to open in a new tab. Turnitin sometimes ignores this, so you may want to add "(right-click and choose Open in New Tab)".</p>
+    <div class="actions">
+      <button class="btn danger" id="linkRemove" hidden>Remove link</button>
+      <span class="spacer"></span>
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="linkInsert">Insert link</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help modal -->
+<div class="modalBack" id="help" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpH">
+    <h2 id="helpH">How to use the QuickMark Set Editor</h2>
+    <h3>1. Get your set out of Turnitin</h3>
+    <p>In Turnitin Feedback Studio, open the QuickMark Manager, select your set, and export it. Turnitin saves a .qms file. Open that file here.</p>
+    <h3>2. Edit</h3>
+    <ul>
+      <li>Click a QuickMark on the left to edit its title and comment.</li>
+      <li>The <b>Rubric tags</b> box adds one or more codes to the start of the title, so students can see which rubric rows the comment relates to. Type <code>VAL</code> for one tag, or <code>CHG/EXP</code> for two; the title becomes <code>[CHG/EXP] …</code>. Turnitin lists QuickMarks alphabetically, so the first tag decides where a mark appears in the list.</li>
+      <li>Use <b>HTML</b> to edit the underlying code directly if you need to.</li>
+      <li><b>Clean formatting</b> removes the hidden styling that comes along when you paste from Google Docs. It keeps bold, italics, links, lists and images.</li>
+    </ul>
+    <h3>3. Images</h3>
+    <p>Keep your images in a Google Drive folder shared as <b>Anyone with the link</b>. In Drive, right-click the image, choose <b>Share &gt; Copy link</b>, then click <b>Image</b> here and paste the link. The editor converts it to a form Turnitin can display and sets the width to 300 pixels, since QuickMark bubbles do not scroll sideways.</p>
+    <p>Images pasted directly from a Google Doc often use temporary addresses that can stop working. The checker flags these so you can re-insert them from Drive.</p>
+    <h3>4. Check, download and import</h3>
+    <p>Review the <b>Check this set</b> panel, click <b>Download .qms</b>, and import the new file in the QuickMark Manager. Test a few QuickMarks on a sample paper before using the set for grading.</p>
+    <h3>Optional: review your set with Claude</h3>
+    <p>Before or after editing, you can upload your .qms file to Claude (claude.ai) and ask for a review. For example:</p>
+    <blockquote>This is a Turnitin QuickMark set (.qms). List any spelling, grammar or economics errors in the comments. Don't change anything yet.</blockquote>
+    <blockquote>Add a rubric tag to the start of each QuickMark title using these codes: … Return the corrected .qms file.</blockquote>
+    <p>Always import the returned file into a test assignment first.</p>
+    <div class="actions"><button class="btn primary" data-close>Close</button></div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const IMG_STYLE='max-width:100%;height:auto;';
+const LS_KEY='qmEditor.autosave.v1';
+
+let state=null;          // {raw, name, marks:[{uid,obj,symbol,description}]}
+let current=-1;
+let history=[], future=[];
+let uidc=0;
+let sourceMode=false;
+let unsaved=false;       // changed since last download
+let savedRange=null;
+let editBurst=false, editTimer=null;
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const escText=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\u00a0/g,'&nbsp;');
+const cur=()=>state&&current>=0?state.marks[current]:null;
+function parseBody(html){return new DOMParser().parseFromString('<!DOCTYPE html><body>'+html,'text/html').body;}
+function plainText(html){return (parseBody(html).textContent||'').replace(/\s+/g,' ').trim();}
+let toastTimer=null;
+function toast(msg,kind){const t=$('#toast');t.textContent=msg;t.className=kind||'';t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4000);}
+
+// Rubric tags at the start of a title. Reads [CHG], [CHG/EXP], [CHG, EXP] and [CHG][EXP]; writes [CHG/EXP].
+const TAG_BLOCK=/^\s*\[\s*([A-Z0-9]{1,8}(?:\s*[\/,;+&\s]\s*[A-Z0-9]{1,8})*)\s*\]\s*/;
+function parseTags(s){return [...new Set(String(s||'').toUpperCase().split(/[^A-Z0-9]+/).filter(t=>t&&t.length<=8))];}
+function splitTag(sym){
+  let rest=sym,tags=[],m;
+  while((m=rest.match(TAG_BLOCK))){tags=tags.concat(parseTags(m[1]));rest=rest.slice(m[0].length);}
+  tags=[...new Set(tags)];
+  return {tags:tags,tag:tags.join('/'),text:tags.length?rest:sym};
+}
+function joinTag(tagField,text){const tags=parseTags(tagField);return tags.length?'['+tags.join('/')+'] '+text:text;}
+const PALETTE=[['#e8f0fe','#1a4fb0'],['#e6f4ea','#137333'],['#fef7e0','#8a5a00'],['#fce8e6','#a50e0e'],['#f3e8fd','#6b21a8'],['#e0f7fa','#006064'],['#fff0e6','#9a3412'],['#eceff1','#37474f']];
+function tagColor(tag){let h=0;for(const c of tag)h=(h*31+c.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length];}
+function chip(tag){if(!tag)return '';const [bg,fg]=tagColor(tag);return '<span class="chip" style="background:'+bg+';color:'+fg+'">'+esc(tag)+'</span>';}
+
+/* ---------- load / export ---------- */
+function loadText(text,filename){
+  let data;
+  try{data=JSON.parse(text.replace(/^\uFEFF/,''));}catch(e){toast("That file couldn't be read as a QuickMark set.",'err');return;}
+  if(!data||!Array.isArray(data.QuickMarkTemplate)){toast('No QuickMarks were found in that file.','err');return;}
+  const sets=Array.isArray(data.QuickMarkTemplateSet)?data.QuickMarkTemplateSet:[];
+  const raw=Object.assign({},data);
+  state={raw:raw,name:(sets[0]&&sets[0].name)||String(filename||'QuickMark set').replace(/\.(qms|json)$/i,''),
+    marks:data.QuickMarkTemplate.map(o=>({uid:++uidc,obj:o,symbol:String(o.symbol==null?'':o.symbol),description:String(o.description==null?'':o.description)}))};
+  history=[];future=[];current=state.marks.length?0:-1;unsaved=false;sourceMode=false;
+  render();autosave();
+  toast('Opened "'+state.name+'" with '+state.marks.length+' QuickMarks.');
+}
+function newSet(){
+  state={raw:{},name:'New QuickMark set',marks:[]};history=[];future=[];current=-1;unsaved=true;render();
+  addMark();
+}
+function exportObj(){
+  const raw=state.raw||{};
+  const marks=state.marks.map(m=>{const o=Object.assign({},m.obj||{});o.symbol=m.symbol;o.description=m.description;return o;});
+  const sets=(Array.isArray(raw.QuickMarkTemplateSet)&&raw.QuickMarkTemplateSet.length)
+    ?raw.QuickMarkTemplateSet.map((s,i)=>i===0?Object.assign({},s,{name:state.name}):s):[{name:state.name}];
+  const out={};
+  for(const k of Object.keys(raw))out[k]=raw[k];
+  out.QuickMarkTemplate=marks;out.QuickMarkTemplateSet=sets;
+  return out;
+}
+function fileName(){return (state.name.replace(/[^A-Za-z0-9 _.-]+/g,'').trim().replace(/\s+/g,'_')||'quickmarks')+'.qms';}
+function download(){
+  if(!state)return;
+  commitSource();
+  const blob=new Blob([JSON.stringify(exportObj())],{type:'application/octet-stream'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  unsaved=false;updateStatus();toast('Downloaded '+fileName()+'. Import it in Turnitin\u2019s QuickMark Manager.');
+}
+
+/* ---------- history & autosave ---------- */
+function snapshot(){return JSON.stringify({name:state.name,current:current,marks:state.marks});}
+function pushHistory(){history.push(snapshot());if(history.length>80)history.shift();future=[];updateUndo();}
+function restoreSnap(s){const d=JSON.parse(s);state.name=d.name;state.marks=d.marks;current=Math.min(d.current,state.marks.length-1);changed();render();}
+function undo(){if(!history.length)return;commitSource();future.push(snapshot());restoreSnap(history.pop());updateUndo();}
+function redo(){if(!future.length)return;history.push(snapshot());restoreSnap(future.pop());updateUndo();}
+function updateUndo(){$('#btnUndo').disabled=!history.length;$('#btnRedo').disabled=!future.length;}
+function beginEdit(){ // groups a burst of typing into one undo step
+  if(!editBurst){pushHistory();editBurst=true;}
+  clearTimeout(editTimer);editTimer=setTimeout(()=>{editBurst=false;},1500);
+}
+function endBurst(){editBurst=false;clearTimeout(editTimer);}
+let saveTimer=null, issueTimer=null;
+function changed(){unsaved=true;updateStatus();clearTimeout(saveTimer);saveTimer=setTimeout(autosave,800);clearTimeout(issueTimer);issueTimer=setTimeout(renderIssues,300);}
+function autosave(){
+  if(!state)return;
+  try{const raw=Object.assign({},state.raw);delete raw.QuickMarkTemplate;
+    localStorage.setItem(LS_KEY,JSON.stringify({raw:raw,name:state.name,marks:state.marks,savedAt:Date.now()}));}catch(e){}
+}
+function checkRestore(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(LS_KEY)||'null');}catch(e){}
+  if(!d||!Array.isArray(d.marks))return;
+  $('#restoreText').textContent='Unfinished work found: "'+d.name+'" ('+d.marks.length+' QuickMarks), last edited '+new Date(d.savedAt).toLocaleString()+'.';
+  $('#restore').hidden=false;
+  $('#btnRestore').onclick=()=>{state={raw:d.raw||{},name:d.name,marks:d.marks};uidc=Math.max(0,...d.marks.map(m=>m.uid||0));
+    history=[];future=[];current=d.marks.length?0:-1;unsaved=true;render();};
+  $('#btnDiscard').onclick=()=>{try{localStorage.removeItem(LS_KEY);}catch(e){}$('#restore').hidden=true;};
+}
+
+/* ---------- HTML fixers ---------- */
+function withBody(html,fn){const b=parseBody(html);const ch=fn(b);return ch?{html:b.innerHTML,changed:true}:{html:html,changed:false};}
+function fixImagesIn(b){
+  let ch=false;
+  b.querySelectorAll('img').forEach(img=>{
+    if(img.getAttribute('width')!=='300'){img.setAttribute('width','300');ch=true;}
+    if(img.hasAttribute('height')){img.removeAttribute('height');ch=true;}
+    if(img.getAttribute('style')!==IMG_STYLE){img.setAttribute('style',IMG_STYLE);ch=true;}
+    for(let p=img.parentElement;p&&p!==b;p=p.parentElement){
+      const st=p.style;if(!st)continue;
+      if(st.overflow==='hidden'||st.width||st.height){st.removeProperty('overflow');st.removeProperty('width');st.removeProperty('height');
+        if(!(p.getAttribute('style')||'').trim())p.removeAttribute('style');ch=true;}
+    }
+  });
+  return ch;
+}
+function fixLinksIn(b){
+  let ch=false;
+  b.querySelectorAll('a[href]').forEach(a=>{
+    if(a.getAttribute('target')!=='_blank'){a.setAttribute('target','_blank');ch=true;}
+    const rel=a.getAttribute('rel')||'';if(!/noopener/.test(rel)){a.setAttribute('rel','noopener noreferrer');ch=true;}
+  });
+  return ch;
+}
+function unwrapRedirect(href){
+  try{const u=new URL(href);if(/(^|\.)google\.com$/.test(u.hostname)&&u.pathname==='/url'){const q=u.searchParams.get('q')||u.searchParams.get('url');if(q&&/^https?:/i.test(q))return q;}}catch(e){}
+  return null;
+}
+function fixRedirectsIn(b){
+  let ch=false;
+  b.querySelectorAll('a[href]').forEach(a=>{const d=unwrapRedirect(a.getAttribute('href'));if(d){a.setAttribute('href',d);ch=true;}});
+  return ch;
+}
+// Rebuilds the comment from what it actually looks like: keeps paragraphs, bold, italics, underline, lists, links and images.
+function cleanHTML(html){
+  const host=document.createElement('div');
+  host.style.cssText='position:absolute;left:-10000px;top:0;width:400px;font-weight:400;font-style:normal;visibility:hidden';
+  host.innerHTML=html;document.body.appendChild(host);
+  let buf='',open={b:0,i:0,u:0};
+  const closeAll=()=>{if(open.u)buf+='</u>';if(open.i)buf+='</i>';if(open.b)buf+='</b>';open={b:0,i:0,u:0};};
+  const setFmt=f=>{if(f.b===open.b&&f.i===open.i&&f.u===open.u)return;closeAll();if(f.b)buf+='<b>';if(f.i)buf+='<i>';if(f.u)buf+='<u>';open=f;};
+  const BLOCK=/^(P|DIV|H[1-6]|BLOCKQUOTE|SECTION|ARTICLE|HEADER|FOOTER|TABLE|TBODY|THEAD|TR|TD|TH|PRE)$/;
+  const BRK='\u0001';
+  function walk(n,u,inLink,inList){
+    for(const c of Array.from(n.childNodes)){
+      if(c.nodeType===3){
+        const t=c.nodeValue;if(!t)continue;
+        if(!/[^ \t\r\n]/.test(t)&&/\n/.test(t))continue;
+        const cs=getComputedStyle(c.parentElement);
+        setFmt({b:(parseInt(cs.fontWeight,10)||400)>=600?1:0,i:/italic|oblique/.test(cs.fontStyle)?1:0,u:(u>0&&!inLink)?1:0});
+        buf+=escText(t);
+      }else if(c.nodeType===1){
+        const tag=c.tagName;
+        if(/^(META|STYLE|SCRIPT|TITLE|LINK)$/.test(tag))continue;
+        if(tag==='BR'){closeAll();buf+='<br>';continue;}
+        if(tag==='IMG'){closeAll();const src=c.getAttribute('src');if(!src)continue;const alt=c.getAttribute('alt');
+          buf+='<img width="300" style="'+IMG_STYLE+'" src="'+esc(src)+'"'+(alt?' alt="'+esc(alt)+'"':'')+'>';continue;}
+        if(tag==='A'&&c.getAttribute('href')&&!inLink){closeAll();buf+='<a href="'+esc(c.getAttribute('href'))+'" target="_blank" rel="noopener noreferrer">';walk(c,u,true,inList);closeAll();buf+='</a>';continue;}
+        if(tag==='UL'||tag==='OL'){closeAll();const t=tag.toLowerCase();buf+=(inList?'':BRK)+'<'+t+'>';walk(c,u,inLink,true);closeAll();buf+='</'+t+'>'+(inList?'':BRK);continue;}
+        if(tag==='LI'){closeAll();buf+='<li>';walk(c,u,inLink,true);closeAll();buf+='</li>';continue;}
+        if(BLOCK.test(tag)){closeAll();if(inList){walk(c,u,inLink,true);closeAll();}else{buf+=BRK;walk(c,u,inLink,false);closeAll();buf+=BRK;}continue;}
+        walk(c,u+(tag==='U'?1:0),inLink,inList);
+      }
+    }
+  }
+  walk(host,0,false,false);closeAll();host.remove();
+  const segs=[];
+  for(let s of buf.split(BRK)){
+    s=s.trim();if(!s)continue;
+    if(/^<(ul|ol)>/.test(s)){segs.push(s);continue;}
+    const visible=s.replace(/<br>|&nbsp;|\s|<\/?(b|i|u)>/g,'');
+    if(!visible){segs.push('<p><br></p>');continue;}
+    s=s.replace(/^(\s*<br>)+/,'').replace(/(<br>\s*)+$/,'').replace(/(<br>\s*){3,}/g,'<br><br>');
+    segs.push('<p>'+s+'</p>');
+  }
+  const outSegs=[];
+  for(const s of segs){if(s==='<p><br></p>'&&(outSegs.length===0||outSegs[outSegs.length-1]==='<p><br></p>'))continue;outSegs.push(s);}
+  while(outSegs.length&&outSegs[outSegs.length-1]==='<p><br></p>')outSegs.pop();
+  return outSegs.join('');
+}
+
+/* ---------- checks ---------- */
+function isTempDocsImage(src){return /googleusercontent\.com\/docsz\//.test(src)||(/googleusercontent\.com/.test(src)&&/[?&]key=/.test(src));}
+function checkMark(m,dups){
+  const out=[];
+  const add=(sev,msg)=>out.push({sev,msg});
+  if(!m.symbol.trim())add('err','The title is empty.');
+  else if(dups.has(m.symbol.trim().toLowerCase()))add('warn','Another QuickMark has the same title.');
+  const b=parseBody(m.description);
+  const imgs=Array.from(b.querySelectorAll('img')),links=Array.from(b.querySelectorAll('a[href]'));
+  if(!b.textContent.trim()&&!imgs.length)add('warn','The comment is empty.');
+  let noSrc=0,notW=0,temp=0,http=0;
+  imgs.forEach(i=>{const s=i.getAttribute('src')||'';if(!s){noSrc++;return;}
+    if(i.getAttribute('width')!=='300'||i.hasAttribute('height'))notW++;
+    if(isTempDocsImage(s))temp++;if(/^http:/i.test(s))http++;});
+  if(noSrc)add('err',noSrc+' image'+(noSrc>1?'s have':' has')+' no address.');
+  if(temp)add('warn',temp+' image'+(temp>1?'s use':' uses')+' a temporary Google Docs address that may stop working. Re-insert '+(temp>1?'them':'it')+' from Google Drive.');
+  if(http)add('warn',http+' image'+(http>1?'s use':' uses')+' an insecure (http) address that browsers may block.');
+  if(notW)add('warn',notW+' image'+(notW>1?'s are':' is')+' not set to width 300.');
+  let noTab=0,redir=0;
+  links.forEach(a=>{if(a.getAttribute('target')!=='_blank')noTab++;if(unwrapRedirect(a.getAttribute('href')))redir++;});
+  if(noTab)add('warn',noTab+' link'+(noTab>1?'s do':' does')+' not open in a new tab.');
+  if(redir)add('warn',redir+' link'+(redir>1?'s go':' goes')+' through a Google redirect.');
+  return out;
+}
+function allIssues(){
+  const seen=new Map();
+  state.marks.forEach(m=>{const k=m.symbol.trim().toLowerCase();if(k)seen.set(k,(seen.get(k)||0)+1);});
+  const dups=new Set([...seen].filter(([,n])=>n>1).map(([k])=>k));
+  return state.marks.map(m=>checkMark(m,dups));
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  const has=!!state;
+  $('#empty').hidden=has;$('#app').hidden=!has;
+  $('#btnDownload').disabled=!has;$('#setName').disabled=!has;
+  updateUndo();updateStatus();
+  if(!has)return;
+  $('#setName').value=state.name;
+  renderTagFilter();renderList();renderEditor();renderIssues();
+}
+function updateStatus(){
+  if(!state){$('#status').textContent='';return;}
+  $('#status').textContent=state.marks.length+' QuickMarks'+(unsaved?' \u00b7 changes not yet downloaded':'');
+}
+function renderTagFilter(){
+  const sel=$('#tagFilter'),prev=sel.value||'all';
+  const tags=[...new Set(state.marks.flatMap(m=>splitTag(m.symbol).tags))].sort();
+  sel.innerHTML='<option value="all">All tags</option><option value="none">No tag</option>'+tags.map(t=>'<option value="'+esc(t)+'">['+esc(t)+']</option>').join('');
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:'all';
+}
+let issueCache=[];
+function renderList(){
+  const q=$('#search').value.trim().toLowerCase(),tf=$('#tagFilter').value,sort=$('#sortSel').value;
+  let idx=state.marks.map((m,i)=>i);
+  idx=idx.filter(i=>{const m=state.marks[i],st=splitTag(m.symbol);
+    if(tf==='none'&&st.tags.length)return false;if(tf!=='all'&&tf!=='none'&&!st.tags.includes(tf))return false;
+    if(q&&!(m.symbol.toLowerCase().includes(q)||plainText(m.description).toLowerCase().includes(q)))return false;return true;});
+  if(sort==='az')idx.sort((a,b)=>state.marks[a].symbol.localeCompare(state.marks[b].symbol,undefined,{sensitivity:'base'}));
+  const list=$('#list');
+  if(!idx.length){list.innerHTML='<div style="padding:14px;color:var(--muted)">No QuickMarks match.</div>';return;}
+  list.innerHTML=idx.map(i=>{const m=state.marks[i],st=splitTag(m.symbol),iss=issueCache[i]||[];
+    const sev=iss.some(x=>x.sev==='err')?'err':iss.length?'warn':'';
+    return '<div class="mi'+(i===current?' sel':'')+'" data-i="'+i+'" role="option" aria-selected="'+(i===current)+'">'+
+      '<div class="t">'+st.tags.map(chip).join('')+esc(st.text||'(untitled)')+'</div>'+(sev?'<span class="dot '+sev+'" title="Has items to check"></span>':'')+'</div>';}).join('');
+  const sel=list.querySelector('.mi.sel');if(sel)sel.scrollIntoView({block:'nearest'});
+}
+function renderEditor(){
+  const m=cur();
+  $('#noSel').hidden=!!m;$('#editor').hidden=!m;
+  if(!m)return;
+  const st=splitTag(m.symbol);
+  $('#fTag').value=st.tag;$('#fTitle').value=st.text;
+  $('#bubble').hidden=sourceMode;$('#src').hidden=!sourceMode;$('#bubbleHint').hidden=sourceMode;
+  $('#tbSrc').classList.toggle('on',sourceMode);
+  document.querySelectorAll('#toolbar .tb').forEach(b=>{if(b.id!=='tbSrc')b.disabled=sourceMode;});
+  if(sourceMode)$('#src').value=m.description;else $('#bubble').innerHTML=m.description;
+  savedRange=null;
+  $('#btnUp').disabled=current<=0;$('#btnDown').disabled=current>=state.marks.length-1;
+  renderMarkIssues();
+}
+function renderMarkIssues(){
+  const iss=issueCache[current]||[];
+  $('#markIssues').innerHTML=iss.map(x=>'<div class="issue '+x.sev+'">'+esc(x.msg)+'</div>').join('');
+}
+function renderIssues(){
+  if(!state)return;
+  issueCache=allIssues();
+  const withIss=issueCache.map((v,i)=>[i,v]).filter(([,v])=>v.length);
+  const box=$('#issues');
+  if(!withIss.length){box.innerHTML='<div class="issue ok">No problems found in '+state.marks.length+' QuickMarks.</div>';}
+  else{
+    box.innerHTML='<div class="summary">'+withIss.length+' of '+state.marks.length+' QuickMarks have something to check.</div>'+
+      withIss.map(([i,v])=>'<div class="issue '+(v.some(x=>x.sev==='err')?'err':'warn')+'"><a data-go="'+i+'"><b>'+esc(state.marks[i].symbol||'(untitled)')+'</b></a><br>'+v.map(x=>esc(x.msg)).join('<br>')+'</div>').join('');
+  }
+  renderList();renderMarkIssues();
+}
+
+/* ---------- selection & editing ---------- */
+function select(i){commitSource();endBurst();current=i;renderList();renderEditor();}
+function commitSource(){ /* source textarea writes on input; nothing pending */ }
+function addMark(){
+  pushHistory();
+  const m={uid:++uidc,obj:{},symbol:'New QuickMark',description:'<p>Type your comment here.</p>'};
+  const at=current>=0?current+1:state.marks.length;
+  state.marks.splice(at,0,m);current=at;changed();render();
+  $('#fTitle').focus();$('#fTitle').select();
+}
+function dupMark(){const m=cur();if(!m)return;pushHistory();
+  const c={uid:++uidc,obj:Object.assign({},m.obj),symbol:m.symbol+' (copy)',description:m.description};
+  state.marks.splice(current+1,0,c);current++;changed();render();}
+function delMark(){const m=cur();if(!m)return;
+  if(!confirm('Delete the QuickMark "'+m.symbol+'"? You can undo this.'))return;
+  pushHistory();state.marks.splice(current,1);current=Math.min(current,state.marks.length-1);changed();render();}
+function move(d){const j=current+d;if(!cur()||j<0||j>=state.marks.length)return;pushHistory();
+  const a=state.marks;[a[current],a[j]]=[a[j],a[current]];current=j;changed();render();}
+function cleanCurrent(){const m=cur();if(!m)return;const h=cleanHTML(m.description);
+  if(h===m.description){toast('This QuickMark is already clean.');return;}
+  pushHistory();m.description=h;changed();renderEditor();toast('Formatting cleaned. Use Undo if you prefer the original.');}
+
+function bulk(fn,label){
+  if(!state)return;let n=0;const before=snapshot();
+  state.marks.forEach(m=>{const r=fn(m.description);if(r.changed){m.description=r.html;n++;}});
+  if(!n){toast('Nothing needed changing.');return;}
+  history.push(before);if(history.length>80)history.shift();future=[];updateUndo();
+  changed();renderEditor();renderIssues();toast(label+' in '+n+' QuickMark'+(n>1?'s':'')+'.');
+}
+
+/* find & replace (comments: visible text only, so web addresses are not altered) */
+function frRegex(){const f=$('#frFind').value;if(!f)return null;return new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$('#frCase').checked?'g':'gi');}
+function textNodes(b){const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);const a=[];while(w.nextNode())a.push(w.currentNode);return a;}
+function frRun(apply){
+  const re=frRegex();if(!re){$('#frResult').textContent='Type something to find.';return;}
+  const scope=$('#frScope').value,rep=$('#frRepl').value;
+  const doT=scope!=='desc',doD=scope!=='titles';
+  let count=0,marksHit=0;const before=snapshot();
+  const cnt=s=>(s.match(re)||[]).length;
+  if(doT){const c=cnt(state.name);count+=c;if(apply&&c)state.name=state.name.replace(re,()=>rep);}
+  state.marks.forEach(m=>{
+    let hit=0;
+    if(doT){const c=cnt(m.symbol);hit+=c;if(apply&&c)m.symbol=m.symbol.replace(re,()=>rep);}
+    if(doD){const b=parseBody(m.description);let c=0;textNodes(b).forEach(t=>{const k=cnt(t.nodeValue);if(k){c+=k;if(apply)t.nodeValue=t.nodeValue.replace(re,()=>rep);}});
+      hit+=c;if(apply&&c)m.description=b.innerHTML;}
+    count+=hit;if(hit)marksHit++;
+  });
+  if(!apply){$('#frResult').textContent=count?count+' match'+(count>1?'es':'')+' in '+marksHit+' QuickMark'+(marksHit===1?'':'s')+(doT?' (including the set name)':'')+'.':'No matches.';return;}
+  if(!count){$('#frResult').textContent='No matches, so nothing was changed.';return;}
+  history.push(before);if(history.length>80)history.shift();future=[];updateUndo();
+  changed();render();$('#frResult').textContent='Replaced '+count+' match'+(count>1?'es':'')+'. Use Undo to reverse.';
+}
+
+/* image test */
+function testImages(){
+  const srcs=new Map();
+  state.marks.forEach((m,i)=>parseBody(m.description).querySelectorAll('img[src]').forEach(img=>{const s=img.getAttribute('src');if(!srcs.has(s))srcs.set(s,new Set());srcs.get(s).add(i);}));
+  const out=$('#imgResult');
+  if(!srcs.size){out.textContent='This set has no images.';return;}
+  out.textContent='Testing '+srcs.size+' images\u2026';
+  const fails=[];let done=0;
+  srcs.forEach((marks,s)=>{
+    const im=new Image();let fin=false;
+    const finish=ok=>{if(fin)return;fin=true;if(!ok)fails.push([s,marks]);if(++done===srcs.size)report();};
+    im.onload=()=>finish(im.naturalWidth>0);im.onerror=()=>finish(false);setTimeout(()=>finish(false),15000);
+    im.referrerPolicy='no-referrer';im.src=s;
+  });
+  function report(){
+    if(!fails.length){out.innerHTML='<div class="issue ok">All '+srcs.size+' images loaded.</div><span>To see exactly what students see, repeat this test in a private or incognito window, where you are not signed in to Google.</span>';return;}
+    out.innerHTML='<div class="issue err"><b>'+fails.length+' of '+srcs.size+' images did not load.</b></div>'+fails.map(([s,ms])=>'<div class="issue warn">'+[...ms].map(i=>'<a data-go="'+i+'">'+esc(state.marks[i].symbol)+'</a>').join(', ')+'</div>').join('')+
+      '<span>Check that each image still exists and is shared as Anyone with the link, then re-insert it.</span>';
+  }
+}
+
+/* ---------- image & link modals ---------- */
+function openModal(id){$(id).hidden=false;const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),30);}
+function closeModals(){document.querySelectorAll('.modalBack').forEach(m=>m.hidden=true);}
+function saveSel(){const s=window.getSelection();if(s.rangeCount&&$('#bubble').contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();}
+function restoreSel(){const ed=$('#bubble');ed.focus();const s=window.getSelection();s.removeAllRanges();
+  if(savedRange&&ed.contains(savedRange.startContainer))s.addRange(savedRange);
+  else{const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);s.addRange(r);}}
+function driveToImage(url){
+  url=(url||'').trim();if(!url)return{err:''};
+  if(/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(url))return{err:'That is a link to a folder. Open the image itself in Drive and copy its link.'};
+  if(/docs\.google\.com\/(document|presentation|spreadsheets)\//.test(url))return{err:'That is a link to a Google Doc, not an image. Copy the link to the image file in Drive.'};
+  const m=url.match(/\/file\/d\/([\w-]{20,})/)||url.match(/[?&]id=([\w-]{20,})/)||url.match(/googleusercontent\.com\/d\/([\w-]{20,})/);
+  if(m)return{src:'https://lh3.googleusercontent.com/d/'+m[1],drive:true};
+  if(/^https:\/\//i.test(url))return{src:url,drive:false};
+  if(/^http:\/\//i.test(url))return{err:'Use an https:// address. Browsers often block http images.'};
+  return{err:'That does not look like a web address.'};
+}
+let imgSrc=null;
+function onImgUrl(){
+  const r=driveToImage($('#imgUrl').value),msg=$('#imgMsg'),prev=$('#imgPrev'),ins=$('#imgInsert');
+  imgSrc=null;ins.disabled=true;
+  if(!r.src){msg.className='msg err';msg.textContent=r.err||'';prev.textContent='Paste a link to see a preview at width 300.';return;}
+  msg.className='msg';msg.textContent=r.drive?'Google Drive link recognized.':'';
+  prev.innerHTML='Loading preview\u2026';
+  const im=new Image();im.referrerPolicy='no-referrer';
+  im.onload=()=>{prev.innerHTML='';prev.appendChild(im);imgSrc=r.src;ins.disabled=false;msg.className='msg ok';msg.textContent=(r.drive?'Google Drive link recognized. ':'')+'Preview loaded.';};
+  im.onerror=()=>{prev.textContent='The image could not be loaded. Check the link and make sure the file is shared as Anyone with the link.';msg.className='msg err';msg.textContent='';
+    imgSrc=r.src;ins.disabled=false;ins.textContent='Insert anyway';};
+  ins.textContent='Insert image';im.src=r.src;
+}
+function insertImage(){
+  if(!imgSrc)return;const alt=$('#imgAlt').value.trim();
+  const html='<p><img width="300" style="'+IMG_STYLE+'" src="'+esc(imgSrc)+'"'+(alt?' alt="'+esc(alt)+'"':'')+'></p><p><br></p>';
+  closeModals();restoreSel();document.execCommand('insertHTML',false,html);
+}
+let editingLink=null;
+function openLink(){
+  saveSel();editingLink=null;
+  const s=window.getSelection();let n=s.anchorNode;while(n&&n!==$('#bubble')){if(n.tagName==='A'){editingLink=n;break;}n=n.parentNode;}
+  const hasText=s.rangeCount&&!s.isCollapsed&&$('#bubble').contains(s.anchorNode);
+  $('#linkUrl').value=editingLink?editingLink.getAttribute('href'):'';
+  $('#linkText').value='';$('#linkTextRow').hidden=!!(editingLink||hasText);
+  $('#linkRemove').hidden=!editingLink;$('#linkInsert').textContent=editingLink?'Update link':'Insert link';
+  openModal('#linkModal');
+}
+function insertLink(){
+  let url=$('#linkUrl').value.trim();if(!url){toast('Enter a web address.','err');return;}
+  if(!/^(https?:|mailto:)/i.test(url))url='https://'+url;
+  const direct=unwrapRedirect(url);if(direct)url=direct;
+  closeModals();
+  if(editingLink){editingLink.setAttribute('href',url);editingLink.setAttribute('target','_blank');editingLink.setAttribute('rel','noopener noreferrer');bubbleChanged();return;}
+  restoreSel();
+  const s=window.getSelection();
+  if(s.rangeCount&&!s.isCollapsed){document.execCommand('createLink',false,url);
+    $('#bubble').querySelectorAll('a[href]').forEach(a=>{if(a.getAttribute('href')===url){a.setAttribute('target','_blank');a.setAttribute('rel','noopener noreferrer');}});bubbleChanged();}
+  else{const text=$('#linkText').value.trim()||url;
+    document.execCommand('insertHTML',false,'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(text)+'</a>&nbsp;');}
+}
+function removeLink(){if(editingLink){const a=editingLink;while(a.firstChild)a.parentNode.insertBefore(a.firstChild,a);a.remove();closeModals();bubbleChanged();}}
+function bubbleChanged(){const m=cur();if(!m)return;beginEdit();m.description=$('#bubble').innerHTML;changed();}
+
+/* ---------- file input ---------- */
+function readFile(f){if(!f)return;
+  if(state&&unsaved&&!confirm('Open a different file? Changes you have not downloaded will be lost.'))return;
+  const r=new FileReader();r.onload=()=>loadText(String(r.result),f.name);r.onerror=()=>toast('The file could not be read.','err');r.readAsText(f);}
+
+/* ---------- wire up ---------- */
+$('#btnOpen').onclick=()=>$('#fileIn').click();
+$('#drop').onclick=()=>$('#fileIn').click();
+$('#drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fileIn').click();}};
+$('#fileIn').onchange=e=>{readFile(e.target.files[0]);e.target.value='';};
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('over');}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('over');}));
+document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)readFile(f);});
+$('#btnNewSet').onclick=newSet;
+$('#btnDownload').onclick=download;
+$('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
+$('#btnHelp').onclick=()=>openModal('#help');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
+document.querySelectorAll('.modalBack').forEach(m=>m.addEventListener('mousedown',e=>{if(e.target===m)closeModals();}));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeModals();
+  const inText=e.target.closest&&e.target.closest('input,textarea,[contenteditable]');
+  if(!inText&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+});
+$('#setName').addEventListener('input',e=>{if(!state)return;beginEdit();state.name=e.target.value;changed();});
+$('#search').addEventListener('input',renderList);
+$('#tagFilter').addEventListener('change',renderList);
+$('#sortSel').addEventListener('change',renderList);
+$('#list').addEventListener('click',e=>{const it=e.target.closest('.mi');if(it)select(+it.dataset.i);});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){const i=+g.dataset.go;$('#search').value='';$('#tagFilter').value='all';select(i);}});
+function titleChanged(){const m=cur();if(!m)return;beginEdit();m.symbol=joinTag($('#fTag').value,$('#fTitle').value);changed();
+  clearTimeout(listTimer);listTimer=setTimeout(()=>{renderTagFilter();renderList();},250);}
+let listTimer=null;
+$('#fTag').addEventListener('input',titleChanged);
+$('#fTag').addEventListener('blur',()=>{$('#fTag').value=parseTags($('#fTag').value).join('/');});$('#fTitle').addEventListener('input',titleChanged);
+$('#bubble').addEventListener('input',bubbleChanged);
+['keyup','mouseup'].forEach(ev=>$('#bubble').addEventListener(ev,saveSel));
+$('#bubble').addEventListener('blur',saveSel);
+$('#src').addEventListener('input',()=>{const m=cur();if(!m)return;beginEdit();m.description=$('#src').value;changed();});
+$('#toolbar').addEventListener('mousedown',e=>{if(e.target.closest('.tb'))e.preventDefault();});
+$('#toolbar').addEventListener('click',e=>{const b=e.target.closest('.tb');if(!b||b.disabled)return;
+  if(b.dataset.cmd){$('#bubble').focus();document.execCommand(b.dataset.cmd,false,null);bubbleChanged();}});
+$('#tbSrc').onclick=()=>{endBurst();sourceMode=!sourceMode;renderEditor();};
+$('#tbImg').onclick=()=>{saveSel();$('#imgUrl').value='';$('#imgAlt').value='';$('#imgMsg').textContent='';imgSrc=null;$('#imgInsert').disabled=true;$('#imgInsert').textContent='Insert image';$('#imgPrev').textContent='Paste a link to see a preview at width 300.';openModal('#imgModal');};
+$('#tbLink').onclick=openLink;
+$('#imgUrl').addEventListener('input',onImgUrl);
+$('#imgInsert').onclick=insertImage;
+$('#linkInsert').onclick=insertLink;$('#linkRemove').onclick=removeLink;
+$('#linkUrl').addEventListener('keydown',e=>{if(e.key==='Enter')insertLink();});
+$('#linkText').addEventListener('keydown',e=>{if(e.key==='Enter')insertLink();});
+$('#btnAdd').onclick=addMark;$('#btnDup').onclick=dupMark;$('#btnDel').onclick=delMark;
+$('#btnUp').onclick=()=>move(-1);$('#btnDown').onclick=()=>move(1);$('#btnClean').onclick=cleanCurrent;
+$('#fixImgs').onclick=()=>bulk(h=>withBody(h,fixImagesIn),'Images set to width 300');
+$('#fixLinks').onclick=()=>bulk(h=>withBody(h,fixLinksIn),'Links set to open in a new tab');
+$('#fixRedirects').onclick=()=>bulk(h=>withBody(h,fixRedirectsIn),'Google redirects removed');
+$('#fixClean').onclick=()=>{if(!confirm('Clean the formatting in every QuickMark? Bold, italics, links, lists and images are kept. You can undo this.'))return;
+  bulk(h=>{const c=cleanHTML(h);return{html:c,changed:c!==h};},'Formatting cleaned');};
+$('#frCount').onclick=()=>frRun(false);$('#frGo').onclick=()=>frRun(true);
+$('#testImgs').onclick=testImages;
+window.addEventListener('beforeunload',e=>{if(state&&unsaved){e.preventDefault();e.returnValue='';}});
+
+// expose for testing
+window.__qm={loadText,exportObj,cleanHTML,driveToImage,getState:()=>state};
+
+render();checkRestore();
+})();
+</script>
+</body>
+</html>
